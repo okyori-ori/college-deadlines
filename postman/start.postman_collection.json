@@ -1,0 +1,165 @@
+{
+  "info": {
+    "name": "Четыре маршрута",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3187"
+    },
+    {
+      "key": "eventId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Список",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "const x=pm.response.json();",
+              "pm.test(\"items\",()=>pm.expect(x.items).to.be.an(\"array\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Создать",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{baseUrl}}/events",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Макет каталога\",\n  \"subject\": \"Веб-дизайн\",\n  \"type\": \"assignment\",\n  \"dueAt\": \"2026-12-19T14:00:00+08:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "const x=pm.response.json();",
+              "pm.collectionVariables.set(\"eventId\",String(x.id));",
+              "pm.test(\"open\",()=>pm.expect(x.status).to.eql(\"open\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Прочитать",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/events/{{eventId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            "{{eventId}}"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "const x=pm.response.json();",
+              "pm.test(\"id\",()=>pm.expect(x.id).to.eql(Number(pm.collectionVariables.get(\"eventId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Перенести",
+      "request": {
+        "method": "PATCH",
+        "url": {
+          "raw": "{{baseUrl}}/events/{{eventId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            "{{eventId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dueAt\": \"2026-12-22T15:30:00+08:00\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "const x=pm.response.json();",
+              "pm.test(\"id\",()=>pm.expect(x.id).to.eql(Number(pm.collectionVariables.get(\"eventId\"))));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
