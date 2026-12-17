@@ -10,4 +10,4 @@
 
 В корне проекта выполните `node server/server.js` (Node.js 22 или выше). Откройте http://127.0.0.1:3187/events. Для остановки нажмите Ctrl+C.
 
-Доступны GET /events и GET /events/{id}, POST /events.
+Доступны GET /events и GET /events/{id}, POST /events, PATCH /events/{id}.
