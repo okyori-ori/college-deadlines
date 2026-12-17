@@ -1,5 +1,20 @@
 const http = require('node:http');
 let events = require('./seed.json');
+function save(rows) { events = rows; }
+function validDate(value) {
+  if (typeof value !== 'string') return false;
+  const m = /^(\d{4})-(\d\d)-(\d\d)T([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(Z|[+-](?:0\d|1[0-3]):[0-5]\d|[+-]14:00)$/.exec(value);
+  return !!m && Number.isFinite(Date.parse(value)) &&
+    new Date(value.slice(0,10)+'T00:00:00Z').toISOString().slice(0,10) === value.slice(0,10);
+}
+function validate(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return 'Нужен объект JSON';
+  if (Object.keys(body).some(k => !['title','subject','type','dueAt'].includes(k))) return 'Недопустимое поле';
+  for (const k of ['title','subject'])
+    if (typeof body[k] !== 'string' || !body[k].trim()) return 'Заполните поле '+k;
+  if (!['assignment','test','exam'].includes(body.type)) return 'Неизвестный тип события';
+  if (!validDate(body.dueAt)) return 'Укажите дату и время ISO 8601 с часовым поясом';
+}
 http.createServer(async (req,res) => {
   function send(code,obj) {
     res.writeHead(code, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
@@ -14,7 +29,21 @@ http.createServer(async (req,res) => {
     const event = events.find(x => x.id === Number(match[1]));
     if (one && !event) return send(404,{error:'Событие не найдено'});
     if (method === 'GET') return send(200,one ? event : {items:events});
-    return send(405,{error:'Метод не поддерживается'});
+    if (one || method !== 'POST') return send(405,{error:'Метод не поддерживается'});
+    let raw = '';
+    req.setEncoding('utf8');
+    for await (const chunk of req) {
+      raw += chunk;
+      if (raw.length > 65536) return send(413,{error:'Тело слишком большое'});
+    }
+    let body;
+    try { body = JSON.parse(raw); } catch { return send(400,{error:'Неверный JSON'}); }
+    const error = validate(body);
+    if (error) return send(400,{error});
+    const created = {id:events.at(-1).id+1,title:body.title.trim(),subject:body.subject.trim(),
+      type:body.type,dueAt:body.dueAt,status:'open'};
+    save([...events,created]);
+    send(201,created);
   } catch (e) {
     console.error(e.message);
     send(500,{error:'Ошибка сервера'});
